@@ -2,111 +2,106 @@
 <html lang="zh">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>ATRI · 时光碎片</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ATRI · 情感同步测试</title>
     <script src="https://cdn.jsdelivr.net/gh/stevenjoezhang/live2d-widget@latest/L2Dwidget.min.js"></script>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
-        body {
-            min-height: 100vh; background: #fff5f7;
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { 
+            background: #fffafa; min-height: 100vh; overflow: hidden;
             display: flex; flex-direction: column; align-items: center;
-            font-family: 'PingFang SC', sans-serif; overflow: hidden;
         }
 
-        /* 状态提示 */
-        #status-tip {
-            position: fixed; top: 20px; color: #ffb7c5; font-size: 12px;
-            background: rgba(255,255,255,0.6); padding: 5px 15px; border-radius: 20px;
+        /* 顶部情感链路状态 */
+        #status {
+            position: fixed; top: 15px; font-size: 12px; color: #ffb7c5;
+            background: rgba(255,255,255,0.8); padding: 5px 15px; border-radius: 20px;
+            z-index: 100; border: 1px solid #ffe4e9;
         }
 
-        /* 气泡对话框 */
-        .bubble {
-            position: fixed; bottom: 130px; width: 85%; max-width: 400px;
-            background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(15px);
-            padding: 15px 20px; border-radius: 25px; border: 1px solid white;
+        /* 拟人化对话气泡 */
+        .chat-bubble {
+            position: fixed; bottom: 140px; width: 88%; max-width: 400px;
+            background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px);
+            padding: 15px 20px; border-radius: 22px; border: 1px solid white;
             box-shadow: 0 10px 30px rgba(255, 183, 197, 0.2);
-            font-size: 15px; color: #444; line-height: 1.5; z-index: 1000;
+            font-size: 15px; color: #555; line-height: 1.6; z-index: 1000;
         }
 
-        /* 输入栏 */
-        .input-bar {
-            position: fixed; bottom: 30px; width: 85%; max-width: 400px;
+        /* 交互输入栏 */
+        .input-area {
+            position: fixed; bottom: 30px; width: 88%; max-width: 400px;
             display: flex; gap: 10px; z-index: 1001;
         }
-        input {
+        #msgIn {
             flex: 1; padding: 12px 20px; border-radius: 30px; border: 1px solid #ffb7c5;
             outline: none; background: white; font-size: 14px;
         }
-        button {
+        #sendBtn {
             width: 50px; height: 50px; border-radius: 50%; border: none;
             background: #ffb7c5; color: white; cursor: pointer; font-size: 18px;
         }
 
-        /* 模型画布 */
+        /* 强制校准 Live2D 画布位置 */
         #live2d-canvas { 
             position: fixed !important; bottom: -20px !important; left: 50% !important; 
             transform: translateX(-50%) !important; opacity: 1 !important;
-            transition: opacity 1s ease;
+            pointer-events: auto !important;
         }
     </style>
 </head>
 <body>
 
-<div id="status-tip">正在同步情感数据...</div>
-<div class="bubble" id="chatOut">嗯……刚才是在想我的事情吗？</div>
+<div id="status">正在构建 3D 情感重合链路...</div>
+<div class="chat-bubble" id="chatBox">唔……连接成功了。你一直盯着我看，是在期待我做些什么吗？</div>
 
-<div class="input-bar">
-    <input type="text" id="msgIn" placeholder="想和我说什么？">
-    <button onclick="sendMsg()">➤</button>
+<div class="input-area">
+    <input type="text" id="msgIn" placeholder="想和我说点什么？">
+    <button id="sendBtn" onclick="sendToAI()">➤</button>
 </div>
 
 <script>
-    // 1. 初始化 Live2D
-    function initAtri() {
-        const modelList = [
-            "https://unpkg.com/live2d-widget-model-koharu@1.0.5/assets/koharu.model.json",
-            "https://cdn.jsdelivr.net/gh/fghrsh/live2d_api/model/Pio/model.json"
-        ];
+    // 1. 模型库选择（测试用可用链接）
+    const MODEL_URL = "https://unpkg.com/live2d-widget-model-shizuku@1.0.5/assets/shizuku.model.json";
 
+    function startAtri() {
         L2Dwidget.init({
-            "model": { "jsonPath": modelList[0], "scale": 1 },
-            "display": { "position": "center", "width": 300, "height": 520, "vOffset": -20 },
+            "model": { "jsonPath": MODEL_URL, "scale": 1 },
+            "display": { "position": "center", "width": 280, "height": 520, "vOffset": -20 },
             "mobile": { "show": true, "scale": 0.8 },
             "react": { "opacity": 1 }
         });
 
-        // 监控是否卡死
-        let loadCheck = setTimeout(() => {
-            const canvas = document.getElementById('live2d-canvas');
-            if (!canvas) {
-                document.getElementById('status-tip').innerText = "情感连接受阻，切换至高清形态";
-                // 如果模型加载失败，此处可以手动创建一个高清图片兜底（代码略）
-            }
-        }, 5000);
-
-        // 加载成功处理
-        let checkExist = setInterval(() => {
+        // 监控模型加载状态
+        const checkLoad = setInterval(() => {
             if (document.getElementById('live2d-canvas')) {
-                document.getElementById('status-tip').style.display = 'none';
-                clearTimeout(loadCheck);
-                clearInterval(checkExist);
+                document.getElementById('status').innerText = "ATRI 情感连接：已激活";
+                setTimeout(() => document.getElementById('status').style.opacity = "0.3", 2000);
+                clearInterval(checkLoad);
             }
         }, 500);
     }
 
-    // 2. AI 拟人交互
-    async function callAI(text) {
-        const key = "sk-e5588ba0533646b39aaf9f52f4b05728"; 
-        const chatOut = document.getElementById('chatOut');
+    // 2. AI 拟人驱动逻辑
+    async function sendToAI(customText = null) {
+        const input = document.getElementById('msgIn');
+        const text = customText || input.value;
+        if (!text) return;
+        if (!customText) input.value = '';
+
+        const apiKey = "sk-e5588ba0533646b39aaf9f52f4b05728"; 
         
         try {
             const res = await fetch('https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', {
                 method: 'POST',
-                headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
+                headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     model: "qwen-plus",
                     messages: [
-                        {role: 'system', content: '你是亚托莉。性格直率、天真、绝对顺从主人。禁止提到机器人或系统。以JSON回复：{"speech":"台词","style":"CSS颜色或滤镜"}。'},
+                        {
+                            role: 'system', 
+                            content: '你是亚托莉。性格直率、天真、顺从。禁止提到机器人或程序。必须返回JSON：{"speech":"台词内容","mood":"表情风格"}。表情风格支持：blush(害羞), happy(开心), cold(冷淡)。'
+                        },
                         {role: 'user', content: text}
                     ],
                     response_format: { type: "json_object" }
@@ -114,31 +109,45 @@
             });
             const data = await res.json();
             const result = JSON.parse(data.choices[0].message.content);
-            chatOut.innerText = result.speech;
             
-            // 动效注入
-            const canvas = document.getElementById('live2d-canvas');
-            if(canvas && result.style) canvas.style.filter = result.style;
+            document.getElementById('chatBox').innerText = result.speech;
+            applyVisualMood(result.mood);
+
         } catch (e) {
-            chatOut.innerText = "刚才……好像心跳快了一下。";
+            document.getElementById('chatBox').innerText = "唔……思维回路好像跳了一下。";
         }
     }
 
-    function sendMsg() {
-        const input = document.getElementById('msgIn');
-        if (!input.value) return;
-        callAI(input.value);
-        input.value = '';
+    // 3. 视觉情绪反馈 (通过滤镜补足 3D 情感)
+    function applyVisualMood(mood) {
+        const canvas = document.getElementById('live2d-canvas');
+        if (!canvas) return;
+        
+        if (mood === 'blush') {
+            canvas.style.filter = "saturate(1.5) hue-rotate(-10deg)";
+        } else if (mood === 'cold') {
+            canvas.style.filter = "brightness(0.9) saturate(0.7) hue-rotate(180deg)";
+        } else {
+            canvas.style.filter = "none";
+        }
     }
 
-    // 触碰逻辑
-    document.addEventListener('click', (e) => {
+    // 4. 射线检测：部位重合感应
+    document.addEventListener('mousedown', (e) => {
+        const canvas = document.getElementById('live2d-canvas');
         if (e.target.id === 'live2d-canvas') {
-            callAI("(碰了碰你)");
+            const rect = canvas.getBoundingClientRect();
+            const y = (e.clientY - rect.top) / rect.height;
+            
+            // 垂直分布感应：头、身、腿
+            if (y < 0.35) sendToAI("(碰了碰你的头颊)");
+            else if (y < 0.65) sendToAI("(触碰了你的身体)");
+            else sendToAI("(触碰了你的腿部)");
         }
     });
 
-    initAtri();
+    // 初始化运行
+    startAtri();
 </script>
 </body>
 </html>
